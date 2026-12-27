@@ -319,7 +319,7 @@ internal static class MarkdownRichTextParser
         }
 
         parent.AddChild(new ImageNode(
-            text[(labelEnd + 2)..targetEnd],
+            NormalizeDestination(text[(labelEnd + 2)..targetEnd]),
             text[(position + 2)..labelEnd]));
         position = targetEnd + 1;
         return true;
@@ -339,12 +339,18 @@ internal static class MarkdownRichTextParser
             return false;
         }
 
-        var link = new LinkNode(text[(labelEnd + 2)..targetEnd]);
+        var link = new LinkNode(NormalizeDestination(text[(labelEnd + 2)..targetEnd]));
         AddInlineNodes(link, text[(position + 1)..labelEnd]);
         parent.AddChild(link);
         position = targetEnd + 1;
         return true;
     }
+
+    // Browsers ignore control characters around and inside a URL scheme, but System.Uri does not: it reads
+    // "java\tscript:..." as a relative URL, which the Blazor AI renderer allows. Removing them here lets the
+    // renderer's scheme check see the same URL as the browser.
+    private static string NormalizeDestination(string destination) =>
+        string.Concat(destination.Where(static character => !char.IsControl(character))).Trim();
 
     private static bool TryAddDelimited(
         RichTextNode parent,
@@ -360,8 +366,9 @@ internal static class MarkdownRichTextParser
 
         var contentStart = position + delimiter.Length;
         var contentEnd = text.IndexOf(delimiter, contentStart, StringComparison.Ordinal);
-        if (contentEnd < 0)
+        if (contentEnd <= contentStart)
         {
+            // Unclosed, or empty: the "**" of a still-streaming "**bold" is not an empty emphasis.
             return false;
         }
 
