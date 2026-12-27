@@ -57,6 +57,12 @@ With `AGUI.Client` 1.0.0, the completed action arguments are deserialized into `
 
 `AGUI.Server` 1.0.0 can expose provider-native argument fragments as incremental `TOOL_CALL_ARGS` events through `MapStreamingToolCallArguments`, but `AGUI.Client` coalesces those fragments into a completed `FunctionCallContent` before the Blazor state mapper sees them. Mapping partial tool arguments directly into predictive state still requires application or provider integration ([ag-ui#2245](https://github.com/ag-ui-protocol/ag-ui/issues/2245)).
 
+### Prompt instructions alone do not prevent repeated proposals
+
+After a reviewed proposal, the model can sometimes call `propose_document` again despite being instructed to acknowledge the decision and stop. The client declares its tools on every request, including the continuation that carries the review result, and `AGUI.Server` adds them to that run's `ChatOptions.Tools`. The tool therefore stays available unless the server removes it.
+
+[`DocumentStateAgent`](../src/AgenticUI.AgentServer/Scenarios/PredictiveState/DocumentStateAgent.cs) withholds `propose_document` when the last message is the result of a `propose_document` call, for both accepted and rejected proposals. It filters a clone of the run options, so other runs are unaffected, and the next user message makes the tool available again.
+
 ### Component lifetime is handled by `AgentBoundary`
 
 When its `Agent` parameter changes, `AgentBoundary` disposes the previous `AgentContext`, creates a new one, and recreates its descendants through an internally keyed render region. An additional `@key` on `AgentBoundary` is unnecessary; reset behavior was verified both with and without it.
@@ -82,7 +88,5 @@ Consequently, `FormattedChatClient` inserts cumulative `RichTextContent` snapsho
 ## Current limitations
 
 The sample creates one stable AG-UI thread ID for each `UIAgent`; reset creates a new agent and thread. It has no application-level durable conversation store, so it does not demonstrate persistence across page instances, server restarts, or multiple server instances.
-
-After a rejected predictive-state proposal, the model can sometimes issue another proposal despite being instructed to acknowledge the rejection and stop. State rollback works correctly, but reliably preventing the repeated tool call would require targeted tool suppression or a client-only completion path rather than prompt instructions alone.
 
 `Microsoft.AspNetCore.Components.AI` 0.1.0-preview.1 and `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore` 1.15.0-preview are preview packages. Their APIs and hosting behavior may change before stable releases.
