@@ -1,0 +1,121 @@
+@page "/selective-approval"
+@using System.Globalization
+@inject AgentServerConnection Agents
+@implements IDisposable
+
+<PageTitle>Selective approval</PageTitle>
+
+<div class="scenario">
+    <div class="scenario__intro">
+        <h1>Selective approval</h1>
+        <p>
+            One agent, two tools, different trust levels. <code>get_account_balance</code> only reads
+            data and runs immediately; <code>transfer_funds</code> is wrapped in
+            <code>ApprovalRequiredAIFunction</code>, so it raises an AG-UI interrupt and waits for you.
+            Try: <em>"What's my balance?"</em>, then <em>"Transfer $200 to account 12345."</em>
+        </p>
+    </div>
+
+    <div class="scenario__chat">
+        <ChatPage Agent="_agent" Placeholder="Check your balance or transfer money…">
+            <MessageListContent>
+                <BlockRenderer TBlock="AccountBalanceToolBlock" Context="block">
+                    <div class="ui-action-chip">
+                        @if (block.HasResult)
+                        {
+                            <text>🏦 ran <code>@block.ToolName</code> without approval</text>
+                        }
+                        else
+                        {
+                            <text>🏦 running <code>@block.ToolName</code>…</text>
+                        }
+                    </div>
+                </BlockRenderer>
+
+                <BlockRenderer TBlock="FunctionApprovalBlock" Context="block">
+                    <div class="approval-card">
+                        <div class="approval-card__header">
+                            <span class="approval-card__icon">💸</span>
+                            <div>
+                                <div class="approval-card__title">Approve this transfer?</div>
+                                <div class="approval-card__subtitle">
+                                    The agent wants to run <code>@block.ToolName</code>.
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (block.Arguments is { Count: > 0 })
+                        {
+                            <dl class="approval-card__args">
+                                @foreach (var arg in block.Arguments)
+                                {
+                                    <dt>@FormatLabel(arg.Key)</dt>
+                                    <dd>@FormatValue(arg.Key, arg.Value)</dd>
+                                }
+                            </dl>
+                        }
+
+                        @if (block.Status == ApprovalStatus.Pending)
+                        {
+                            <div class="approval-card__actions">
+                                <button class="sc-ai-btn sc-ai-btn--primary" @onclick="block.Approve">
+                                    Approve
+                                </button>
+                                <button class="sc-ai-btn sc-ai-btn--secondary" @onclick="() => block.Reject()">
+                                    Reject
+                                </button>
+                            </div>
+                        }
+                        else if (block.Status == ApprovalStatus.Approved)
+                        {
+                            <div class="approval-card__status approval-card__status--approved">✓ Approved</div>
+                        }
+                        else
+                        {
+                            <div class="approval-card__status approval-card__status--rejected">✗ Rejected</div>
+                        }
+                    </div>
+                </BlockRenderer>
+            </MessageListContent>
+        </ChatPage>
+    </div>
+</div>
+
+@code {
+    // The demo account is in US dollars, whatever the server's culture is.
+    private static readonly CultureInfo _accountCulture = CultureInfo.GetCultureInfo("en-US");
+
+    private UIAgent _agent = default!;
+    private IChatClient _chatClient = default!;
+
+    protected override void OnInitialized()
+    {
+        _chatClient = Agents.CreateChatClient("/selective_approval");
+        _agent = new UIAgent(_chatClient, options => options.AddGeneratedToolBlocks());
+    }
+
+    public void Dispose()
+    {
+        _agent.Dispose();
+        (_chatClient as IDisposable)?.Dispose();
+    }
+
+    private static string FormatLabel(string name) => name switch
+    {
+        "toAccount" => "To account",
+        "amount" => "Amount",
+        _ => name
+    };
+
+    // The user approves based on this card, so anything unexpected is shown exactly as received.
+    private static string? FormatValue(string name, object? value)
+    {
+        var text = value?.ToString();
+
+        return name == "amount"
+            && decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var amount)
+            && decimal.Round(amount, 2) == amount
+                ? amount.ToString("C", _accountCulture)
+                : text;
+    }
+}

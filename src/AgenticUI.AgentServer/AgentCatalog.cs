@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using AgenticUI.AgentServer.Scenarios.AgenticGenerativeUi;
 using AgenticUI.AgentServer.Scenarios.BackendToolRendering;
@@ -274,5 +275,6 @@ public sealed class AgentCatalog(ChatClient chatClient, IChatClient reasoningCha
     private static string GetAccountBalance() => "Your current balance is $1,250.00.";
 
     private static string TransferFunds(string toAccount, decimal amount) =>
-        $"Transferred {amount:C} to account {toAccount}.";
+        // The demo account is in US dollars, whatever the server's culture is.
+        string.Create(CultureInfo.GetCultureInfo("en-US"), $"Transferred {amount:C} to account {toAccount}.");
 }

@@ -1,0 +1,42 @@
+@page "/workflow"
+@using AgenticUI.Web.Formatting
+@inject AgentServerConnection Agents
+@implements IDisposable
+
+<PageTitle>Workflow</PageTitle>
+
+<div class="scenario">
+    <div class="scenario__intro">
+        <h1>Workflow</h1>
+        <p>
+            Two agents run in sequence behind a single AG-UI endpoint: a <strong>researcher</strong>
+            writes a short brief, then a <strong>reporter</strong> condenses it into one sentence. The
+            Microsoft Agent Framework exposes the whole workflow as one agent, so its output arrives as
+            ordinary AG-UI <code>TEXT_MESSAGE_*</code> events. Workflow lifecycle events are not
+            projected into the UI. Try: <em>"Why is the sky blue?"</em>
+        </p>
+    </div>
+
+    <div class="scenario__chat">
+        <ChatPage Agent="_agent" Placeholder="Give the researcher a topic…" />
+    </div>
+</div>
+
+@code {
+    private UIAgent _agent = default!;
+    private IChatClient _chatClient = default!;
+
+    protected override void OnInitialized()
+    {
+        // Plain text from consecutive messages is merged into one block. The structured text snapshots
+        // keep each agent's message in its own block.
+        _chatClient = new FormattedChatClient(Agents.CreateChatClient("/workflow"));
+        _agent = new UIAgent(_chatClient);
+    }
+
+    public void Dispose()
+    {
+        _agent.Dispose();
+        (_chatClient as IDisposable)?.Dispose();
+    }
+}

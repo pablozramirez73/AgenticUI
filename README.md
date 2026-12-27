@@ -12,10 +12,12 @@ This sample demonstrates how to build rich agentic user experiences with .NET. A
 | **Backend tools** | Server-side tool calls (`TOOL_CALL_*`) mapped to a generated typed block and custom card | `/backend_tool_rendering` |
 | **Frontend tools** | Application-local tool invoked through the AG-UI client tool pipeline and rendered as a typed block | `/tool_based_generative_ui` |
 | **Human in the loop** | Tool approval interrupt → Approve / Reject → resume | `/human_in_the_loop` |
+| **Selective approval** | Read-only tool runs immediately; only the sensitive tool raises an approval interrupt | `/selective_approval` |
 | **Shared state** | Bidirectional typed state via request state and `STATE_SNAPSHOT` | `/shared_state` |
 | **Predictive state** | Proposed document edits with accept/reject and rollback | `/predictive_state` |
 | **Agentic generative UI** | Live plan via `STATE_SNAPSHOT` + `STATE_DELTA` (JSON Patch) | `/agentic_generative_ui` |
 | **Reasoning** | Reasoning summaries via `REASONING_*` events and a custom activity block | `/reasoning` |
+| **Workflow** | Sequential multi-agent workflow (researcher → reporter) streamed as `TEXT_MESSAGE_*` output | `/workflow` |
 
 ## Architecture
 
@@ -38,7 +40,7 @@ This sample demonstrates how to build rich agentic user experiences with .NET. A
 
 ### Prerequisites
 
-- [.NET 11 RC2 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (`11.0.100-rc.2.26504.105`, selected by `global.json`)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) (`11.0.101`, selected by `global.json`)
 - [Aspire CLI](https://learn.microsoft.com/dotnet/aspire/)
 - [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli)
 - A **[Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/) resource** with a
